@@ -54,7 +54,7 @@
 Summary:              An open source implementation of SSH protocol version 2
 Name:                 openssh
 Version:              %{openssh_ver}
-Release:              %{openssh_rel}.1%{?dist}.1.0.2
+Release:              %{openssh_rel}.2%{?dist}.1.0.2
 URL:                  http://www.openssh.com/portable.html
 #URL1: https://github.com/jbeverly/pam_ssh_agent_auth/
 Source0:              ftp://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-%{version}.tar.gz
@@ -296,6 +296,8 @@ Patch1022: openssh-CVE-2026-35385-adapted.patch
 Patch1023: openssh-8.7-CVE-2026-59999.patch
 # CVE-2026-60002
 Patch1024: openssh-8.7-CVE-2026-60002.patch
+# CVE-2026-106583
+Patch1025: openssh-8.7-CVE-2026-106583.patch
 
 License:              BSD
 Requires:             /sbin/nologin
@@ -529,6 +531,7 @@ popd
 %patch1022 -p1 -b .CVE-2026-35385
 %patch1023 -p1 -b .CVE-2026-59999
 %patch1024 -p1 -b .CVE-2026-60002
+%patch1025 -p1 -b .CVE-2026-106583
 
 %build
 # the -fvisibility=hidden is needed for clean build of the pam_ssh_agent_auth
@@ -811,6 +814,9 @@ test -f %{sysconfig_anaconda} && \
 %endif
 
 %changelog
+* Thu Nov 26 2026 pmp <packager@ciq.com> - 8.7p1-38.2.1.0.2
+- Fix CVE-2026-106583
+
 * Wed Oct 28 2026 Jason Rodriguez <jrodriguez@ciq.com> - 8.7p1-38.1.1.0.2
 - Fix CVE-2026-35385
 - Fix CVE-2026-59999

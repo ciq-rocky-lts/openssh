@@ -54,7 +54,7 @@
 Summary: An open source implementation of SSH protocol version 2
 Name: openssh
 Version: %{openssh_ver}
-Release:        %{openssh_rel}.3%{?dist}.rocky.0.1
+Release:        %{openssh_rel}.4%{?dist}.rocky.0.1
 URL: http://www.openssh.com/portable.html
 #URL1: https://github.com/jbeverly/pam_ssh_agent_auth/
 Source0: ftp://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-%{version}.tar.gz
@@ -327,6 +327,8 @@ Patch1035: openssh-8.7-CVE-2026-60002.patch
 Patch1036: openssh-8.7-CVE-2026-60001.patch
 # CVE-2026-73282 - verbatim from Rocky Linux: https://git.rockylinux.org/staging/rpms/openssh/-/raw/28669f0705701fe8d2b62af617ee50c30e730023/SOURCES/openssh-10.5p1-CVE-2026-73282.patch
 Patch1037: openssh-8.7p1-CVE-2026-73282.patch
+# CVE-2026-106583
+Patch1038: openssh-10.6p1-CVE-2026-106583.patch
 
 License: BSD
 Requires: /sbin/nologin
@@ -571,6 +573,7 @@ popd
 %patch1035 -p1 -b .CVE-2026-60002
 %patch1036 -p1 -b .CVE-2026-60001
 %patch1037 -p1 -b .CVE-2026-73282
+%patch1038 -p1 -b .CVE-2026-106583
 
 autoreconf
 pushd pam_ssh_agent_auth-pam_ssh_agent_auth-%{pam_ssh_agent_ver}
@@ -858,6 +861,9 @@ test -f %{sysconfig_anaconda} && \
 %endif
 
 %changelog
+* Wed Nov 18 2026 pmp <packager@ciq.com> - 8.7p1-49.4.rocky.0.1
+- Fix CVE-2026-106583
+
 * Thu Nov 12 2026 Joseph Tate <jtate@ciq.com> - 8.7p1-49.3.rocky.0.1
 - Make the pam_ssh_agent_auth release follow the main package release
 

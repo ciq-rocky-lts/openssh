@@ -73,7 +73,7 @@
 Summary: An open source implementation of SSH protocol version 2
 Name: openssh
 Version: %{openssh_ver}
-Release: %{openssh_rel}%{?dist}%{?rescue_rel}
+Release: %{openssh_rel}.1%{?dist}%{?rescue_rel}
 URL: http://www.openssh.com/portable.html
 #URL1: http://pamsshagentauth.sourceforge.net
 Source0: ftp://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-%{version}.tar.gz
@@ -329,6 +329,8 @@ Patch1035: openssh-8.0p1-CVE-2026-60000.patch
 Patch1036: openssh-8.0p1-CVE-2026-60001.patch
 # downstream specific fix, drop on rebase
 Patch1037: openssh-8.0p1-CVE-2026-73283.patch
+# CVE-2026-106583
+Patch1038: openssh-8.0-CVE-2026-106583.patch
 
 License: BSD
 Group: Applications/Internet
@@ -593,6 +595,7 @@ popd
 %patch1035 -p1 -b .CVE-2026-60000
 %patch1036 -p1 -b .CVE-2026-60001
 %patch1037 -p1 -b .CVE-2026-73283
+%patch1038 -p1 -b .CVE-2026-106583
 
 autoreconf
 pushd pam_ssh_agent_auth-%{pam_ssh_agent_ver}
@@ -878,6 +881,9 @@ getent passwd sshd >/dev/null || \
 %endif
 
 %changelog
+* Thu Nov 19 2026 pmp <packager@ciq.com> - 8.0p1-34.1
+- Fix CVE-2026-106583
+
 * Thu Oct 01 2026 Zoltan Fridrich <zfridric@redhat.com> - 8.0p1-34
 - CVE-2026-59998: Document caveat regarding GSSAPIStrictAcceptorCheck
   Resolves: RHEL-272840

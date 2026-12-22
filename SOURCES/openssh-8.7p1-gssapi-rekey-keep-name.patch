@@ -1,0 +1,59 @@
+Keep the GSSAPI client name across a rekey without delegated credentials.
+
+CIQ fix to Red Hat's downstream code: the gsskex patch
+(GSSAPIStoreCredentialsOnRekey) and Red Hat's downstream modifications in
+its CVE-2026-106553 backport.  Not an upstream OpenSSH change.
+
+The CVE-2026-106553 backport (Patch1045, Red Hat's RHEL 8.10 patch)
+releases the whole client identity at the start of every full
+ssh_gssapi_getclient() pass.  On an authenticated session with
+GSSAPIStoreCredentialsOnRekey, a rekey that brings no delegated
+credentials takes that path: client->name is released but client->used
+stays set, and the name is only recreated from delegated credentials.  A
+later rekey that does delegate then compares the new principal with
+GSS_C_NO_NAME, gss_compare_name() fails, and ssh_gssapi_accept_ctx()
+calls fatal(), dropping the connection.  Before Patch1045 the name was
+kept and the renewal succeeded.
+
+Keep client->name in that case only (authenticated session, no
+replacement credentials).  Pre-authentication state is still discarded
+by ssh_gssapi_cleanup_global_client() (upstream 670510d1), and
+credential storage is still gated on userok (upstream 6f9cd19a).
+
+The same code is in Red Hat's RHEL 8.10 (8.0p1-35) and c9s (9.9p1-17)
+patches; GSSAPIStoreCredentialsOnRekey is part of the downstream gsskex
+patch and is not in upstream OpenSSH.
+
+--- a/gss-serv.c	2026-12-22 14:41:41.333561239 +0000
++++ b/gss-serv.c	2026-12-22 15:45:50.545013798 +0000
+@@ -321,6 +321,7 @@ ssh_gssapi_getclient(Gssctxt *ctx, ssh_g
+ 	int i = 0;
+ 	int equal = 0;
+ 	gss_name_t new_name = GSS_C_NO_NAME;
++	gss_name_t kept_name = GSS_C_NO_NAME;
+ 	gss_buffer_desc ename = GSS_C_EMPTY_BUFFER;
+ 
+ 	if (options.gss_store_rekey && client->used && ctx->client_creds) {
+@@ -363,10 +364,22 @@ ssh_gssapi_getclient(Gssctxt *ctx, ssh_g
+ 	}
+ 
+ 	/*
++	 * A rekey of an authenticated session that brings no delegated
++	 * credentials leaves the stored ones in place, so keep the name
++	 * that a later GSSAPIStoreCredentialsOnRekey renewal is compared
++	 * against.  Pre-authentication state is reset separately.
++	 */
++	if (client->used && ctx->client_creds == GSS_C_NO_CREDENTIAL) {
++		kept_name = client->name;
++		client->name = GSS_C_NO_NAME;
++	}
++
++	/*
+ 	 * This function runs for every GSSAPI rekey.
+ 	 * Release the client identity to prevent memory leaks.
+ 	 */
+ 	ssh_gssapi_release_client_identity(client);
++	client->name = kept_name;
+ 
+ 	client->userok = 0;
+ 	client->mech = NULL;

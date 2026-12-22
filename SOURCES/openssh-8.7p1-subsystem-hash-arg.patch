@@ -1,0 +1,80 @@
+Quote arguments that start with '#' in argv_assemble().
+
+CIQ fix for an edge case that upstream OpenSSH 10.4p1 and later share.
+Since Patch1051 (upstream e19069c9f), sshd stores Subsystem arguments
+re-quoted with argv_assemble(), and the CVE-2026-59997 fix (Patch1048,
+upstream e9916c44) splits the internal-sftp command again with
+argv_split(..., terminate_on_comment=1).  argv_assemble() quoted only
+whitespace, quotes and backslashes, so a configured argument such as
+-d "#archive" was stored as "-d #archive" and the second split dropped
+"#archive" as a comment; internal-sftp then exited.  Before Patch1048
+the strtok() splitter kept it.
+
+Wrap an argument that starts with '#' in double quotes, so it survives
+argv_split() with comment termination.  Other argv_assemble() callers
+(AuthorizedKeysCommand, AuthorizedPrincipalsCommand, KnownHostsCommand)
+use the string only for log messages; they execute the separate argv.
+For external subsystems the quoted argument also reaches the shell as a
+literal word instead of starting a shell comment.
+
+Adds argv_assemble() tests to regress/unittests/misc/test_argv.c,
+including an argv_assemble()/argv_split() round trip with '#', quotes,
+backslashes and whitespace.
+
+--- a/misc.c	2026-12-22 13:34:01.363530079 +0000
++++ b/misc.c	2026-12-22 17:50:06.086841726 +0000
+@@ -2049,6 +2049,12 @@ argv_assemble(int argc, char **argv)
+ 
+ 	for (i = 0; i < argc; i++) {
+ 		ws = 0;
++		/*
++		 * Quote an argument that starts with '#', so that argv_split()
++		 * with terminate_on_comment set doesn't take it for a comment.
++		 */
++		if (argv[i][0] == '#')
++			ws = 1;
+ 		sshbuf_reset(arg);
+ 		for (j = 0; argv[i][j] != '\0'; j++) {
+ 			r = 0;
+--- a/regress/unittests/misc/test_argv.c	2021-08-20 04:03:49.000000000 +0000
++++ b/regress/unittests/misc/test_argv.c	2026-12-22 17:50:06.086841726 +0000
+@@ -183,5 +183,38 @@ test_argv(void)
+ 	RESET_ARGV();
+ 	TEST_DONE();
+ 
+-	/* XXX test char *argv_assemble(int argc, char **argv) */
++	TEST_START("argv_assemble quoting");
++	{
++		char *one[] = { "#archive", NULL };
++		char *two[] = { "leamas#gold", NULL };
++		char *s;
++
++		s = argv_assemble(1, one);
++		ASSERT_STRING_EQ(s, "\"#archive\"");
++		free(s);
++		s = argv_assemble(1, two);
++		ASSERT_STRING_EQ(s, "leamas#gold");
++		free(s);
++	}
++	TEST_DONE();
++
++	TEST_START("argv_assemble/argv_split round trip");
++	{
++		char *in[] = { "internal-sftp", "-d", "#archive", "#",
++		    "# gold", "O'Brien", "smiley leamas", "back\\slash",
++		    "dq\"x", "leamas#gold", NULL };
++		int i, n = 10;
++		char *s;
++
++		s = argv_assemble(n, in);
++		ASSERT_INT_EQ(argv_split(s, &ac, &av, 1), 0);
++		ASSERT_INT_EQ(ac, n);
++		ASSERT_PTR_NE(av, NULL);
++		for (i = 0; i < n; i++)
++			ASSERT_STRING_EQ(av[i], in[i]);
++		ASSERT_PTR_EQ(av[n], NULL);
++		RESET_ARGV();
++		free(s);
++	}
++	TEST_DONE();
+ }

@@ -54,7 +54,7 @@
 Summary: An open source implementation of SSH protocol version 2
 Name: openssh
 Version: %{openssh_ver}
-Release:        %{openssh_rel}.4%{?dist}.rocky.0.1
+Release:        %{openssh_rel}.5%{?dist}.rocky.0.1
 URL: http://www.openssh.com/portable.html
 #URL1: https://github.com/jbeverly/pam_ssh_agent_auth/
 Source0: ftp://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-%{version}.tar.gz
@@ -329,6 +329,53 @@ Patch1036: openssh-8.7-CVE-2026-60001.patch
 Patch1037: openssh-8.7p1-CVE-2026-73282.patch
 # CVE-2026-106583
 Patch1038: openssh-10.6p1-CVE-2026-106583.patch
+# CVE-2026-55655 - Red Hat's fix to openssh-7.2p2-x11.patch (CentOS Stream 9 f39b4284bf6274793afe93d18203825252f09509), as an incremental patch on Patch609; same resulting code
+Patch1039: openssh-8.7p1-CVE-2026-55655.patch
+# CVE-2026-59996 - adapted from Red Hat's openssh-9.9p1-scp-remote-glob.patch (CentOS Stream 9 21f931db5912d31f42c0a4a7fa6be738253a2aa3; context only)
+# upstream 36480181fa22f98e180b4f9e10203480c0346c78
+Patch1040: openssh-8.7p1-CVE-2026-59996.patch
+# CVE-2026-59995 - verbatim from CentOS Stream 9 (3960fe7510b3b14f7e5e382adb1be4864e7c4c17) / Rocky r9
+# upstream 1b39f39657d2e58f8ec57341581a39bbf0be645b
+Patch1041: openssh-10.4p1-CVE-2026-59995.patch
+# CVE-2026-106585 - verbatim from CentOS Stream 9 (1e88924bc6d3ea739731f0d4dc4aba10df6c4b74) / Rocky r9
+# upstream e0f85d83ccc15b1b218fa8a000fc29a2e3d2defd
+Patch1042: openssh-9.9p1-CVE-2026-106585.patch
+# CVE-2026-106582 - verbatim from CentOS Stream 9 (474674250fc2ec4d78dacfec40d8826a63889fe2) / Rocky r9
+# upstream 1d5340fce24526719e32aebc4c721fc228182ace
+Patch1043: openssh-9.9p1-CVE-2026-106582.patch
+# CVE-2026-106552 - adapted from Red Hat's RHEL 8.10 openssh-8.0p1-CVE-2026-106552.patch (Rocky imports/r8/openssh-8.0p1-35.el8_10; one context line)
+# upstream 4f14ca8633a2c8c0a1a19165663421f0ab32f6ab
+# upstream c07ea2180adebd6019a6ebdd89becb9d9f4b4897
+Patch1044: openssh-8.7p1-CVE-2026-106552.patch
+# CVE-2026-106553, CVE-2026-106555 - adapted from Red Hat's RHEL 8.10 openssh-8.0p1-CVE-2026-106553.patch (Rocky imports/r8/openssh-8.0p1-35.el8_10; two context lines)
+# upstream 670510d1e190b0f4e47066f24498c04ada1da0f0 (CVE-2026-106555)
+# upstream 6f9cd19af05aa828d7778cfb047faaed1679e8b7 (CVE-2026-106553)
+# upstream d549f99da344c178c5f632a62a6aa60544d7236e
+# includes downstream specific modifications
+Patch1045: openssh-8.7p1-CVE-2026-106553.patch
+# CVE-2026-60000 - adapted from Red Hat's openssh-9.9p1-CVE-2026-60000.patch (CentOS Stream 9 dfde0173403244ceb90efc1793bf737a80d91997; context lines only)
+# upstream 5d04ca6af739b82fd30d84d2783ca802ebfa1192
+Patch1046: openssh-8.7p1-CVE-2026-60000.patch
+# CVE-2026-55653 - Red Hat's fix to openssh-7.7p1-fips.patch (CentOS Stream 9 70023ff60844642c674078192666f17d49a04d2e), as an incremental patch on Patch700
+Patch1047: openssh-8.7p1-CVE-2026-55653.patch
+# CVE-2026-59997 - verbatim from CentOS Stream 9 (64015074c85c662004bc00fcd1c5878ce25bbe32)
+# upstream e9916c44c1324ab9ab022719e4df08a390a83014
+Patch1048: openssh-9.9p1-CVE-2026-59997.patch
+# CVE-2026-59998 - verbatim from CentOS Stream 9 (e05ed6e37873a608bd7e89f87fb7ad00ad4b8bd7) / Rocky r8
+# upstream 8058c5bdb507591b79ec926221fbe6fcc296d432
+Patch1049: openssh-9.9p1-CVE-2026-59998.patch
+# CVE-2026-73283 - upstream fix without the $OpenBSD$ ID hunk; Red Hat's permit_tun_flag variant is not used
+# upstream 991f1f31dde2797416acaf4319dbebe764446c6f
+Patch1050: openssh-8.7p1-CVE-2026-73283.patch
+# CVE-2026-59997 follow-up - keep Subsystem argument quoting so Patch1048's argv_split() sees the configured values
+# upstream e19069c9fac4c111d6496b19c7f7db43b4f07b4f
+# upstream ee6d932acb532f80b11bb7cf161668c70ec8a117
+# upstream 127a50f2c80572ed1a021feb11ecf941e92cbbef (servconf.c hunk)
+Patch1051: openssh-8.7p1-CVE-2026-59997-subsystem-quoting.patch
+# CVE-2026-106553 follow-up - keep the GSSAPI client name across a rekey without delegated credentials (CIQ)
+Patch1052: openssh-8.7p1-gssapi-rekey-keep-name.patch
+# CVE-2026-59997 follow-up - quote Subsystem arguments that start with '#' so Patch1048's argv_split() keeps them (CIQ; OpenSSH 10.4p1+ behaves the same)
+Patch1053: openssh-8.7p1-subsystem-hash-arg.patch
 
 License: BSD
 Requires: /sbin/nologin
@@ -574,6 +621,21 @@ popd
 %patch1036 -p1 -b .CVE-2026-60001
 %patch1037 -p1 -b .CVE-2026-73282
 %patch1038 -p1 -b .CVE-2026-106583
+%patch1039 -p1 -b .CVE-2026-55655
+%patch1040 -p1 -b .CVE-2026-59996
+%patch1041 -p1 -b .CVE-2026-59995
+%patch1042 -p1 -b .CVE-2026-106585
+%patch1043 -p1 -b .CVE-2026-106582
+%patch1044 -p1 -b .CVE-2026-106552
+%patch1045 -p1 -b .CVE-2026-106553
+%patch1046 -p1 -b .CVE-2026-60000
+%patch1047 -p1 -b .CVE-2026-55653
+%patch1048 -p1 -b .CVE-2026-59997
+%patch1049 -p1 -b .CVE-2026-59998
+%patch1050 -p1 -b .CVE-2026-73283
+%patch1051 -p1 -b .subsystem-quoting
+%patch1052 -p1 -b .gssapi-rekey-name
+%patch1053 -p1 -b .subsystem-hash-arg
 
 autoreconf
 pushd pam_ssh_agent_auth-pam_ssh_agent_auth-%{pam_ssh_agent_ver}
@@ -861,6 +923,24 @@ test -f %{sysconfig_anaconda} && \
 %endif
 
 %changelog
+* Tue Dec 22 2026 Jeff Uphoff <juphoff@ciq.com> - 8.7p1-49.5.rocky.0.1
+- Fix CVE-2026-55655
+- Fix CVE-2026-59996
+- Fix CVE-2026-59995
+- Fix CVE-2026-106585
+- Fix CVE-2026-106582
+- Fix CVE-2026-106552
+- Fix CVE-2026-106553
+- Fix CVE-2026-106555
+- Fix CVE-2026-60000
+- Fix CVE-2026-55653
+- Fix CVE-2026-59997
+- Fix CVE-2026-59998
+- Fix CVE-2026-73283
+- Preserve Subsystem argument quoting for internal-sftp argument parsing
+- Keep the GSSAPI client name across rekeys without delegated credentials
+- Keep Subsystem arguments that start with '#'
+
 * Wed Nov 18 2026 pmp <packager@ciq.com> - 8.7p1-49.4.rocky.0.1
 - Fix CVE-2026-106583
 

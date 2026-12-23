@@ -73,7 +73,7 @@
 Summary: An open source implementation of SSH protocol version 2
 Name: openssh
 Version: %{openssh_ver}
-Release: %{openssh_rel}.1%{?dist}%{?rescue_rel}
+Release: %{openssh_rel}.2%{?dist}%{?rescue_rel}
 URL: http://www.openssh.com/portable.html
 #URL1: http://pamsshagentauth.sourceforge.net
 Source0: ftp://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-%{version}.tar.gz
@@ -327,10 +327,33 @@ Patch1034: openssh-9.9p1-CVE-2026-59997.patch
 Patch1035: openssh-8.0p1-CVE-2026-60000.patch
 # upstream d43ba60c91cb323ca921049b7d43b1908c318454
 Patch1036: openssh-8.0p1-CVE-2026-60001.patch
-# downstream specific fix, drop on rebase
-Patch1037: openssh-8.0p1-CVE-2026-73283.patch
+# CIQ: Red Hat's Patch1037 replaced by upstream 991f1f31 (Patch1039)
 # CVE-2026-106583
 Patch1038: openssh-8.0-CVE-2026-106583.patch
+# upstream 991f1f31dde2797416acaf4319dbebe764446c6f (CVE-2026-73283)
+Patch1039: openssh-8.0p1-CVE-2026-73283-upstream.patch
+# upstream e19069c9f, ee6d932ac, 127a50f2c (adapted)
+Patch1040: openssh-8.0p1-CVE-2026-59997-subsystem-quoting.patch
+# upstream 4f14ca8633a2c8c0a1a19165663421f0ab32f6ab
+# upstream c07ea2180adebd6019a6ebdd89becb9d9f4b4897
+Patch1041: openssh-8.0p1-CVE-2026-106552.patch
+# upstream e0f85d83ccc15b1b218fa8a000fc29a2e3d2defd
+Patch1042: openssh-9.9p1-CVE-2026-106585.patch
+# upstream 1d5340fce24526719e32aebc4c721fc228182ace
+Patch1043: openssh-8.0p1-CVE-2026-106582.patch
+# upstream 670510d1e190b0f4e47066f24498c04ada1da0f0 (CVE-2026-106555)
+# upstream 6f9cd19af05aa828d7778cfb047faaed1679e8b7
+# upstream d549f99da344c178c5f632a62a6aa60544d7236e
+# includes downstream specific modifications
+Patch1044: openssh-8.0p1-CVE-2026-106553.patch
+# downstream specific leak fixes
+Patch1045: openssh-8.0p1-gss-krb5-auth-leaks.patch
+# CIQ: keep the GSSAPI client name across rekeys without delegation
+Patch1046: openssh-8.0p1-gssapi-rekey-keep-name.patch
+# CIQ: keep Subsystem arguments that start with '#'
+Patch1047: openssh-8.0p1-subsystem-hash-arg.patch
+# upstream fc86875e6acb36401dfc1dfb6b628a9d1460f367
+Patch1048: openssh-8.0p1-CVE-2025-32728.patch
 
 License: BSD
 Group: Applications/Internet
@@ -423,7 +446,7 @@ Requires: openssh = %{version}-%{release}
 Summary: PAM module for authentication with ssh-agent
 Group: System Environment/Base
 Version: %{pam_ssh_agent_ver}
-Release: %{pam_ssh_agent_rel}.%{openssh_rel}%{?dist}%{?rescue_rel}
+Release: %{pam_ssh_agent_rel}.%{openssh_rel}.2%{?dist}%{?rescue_rel}
 License: BSD
 
 %description
@@ -594,8 +617,17 @@ popd
 %patch1034 -p1 -b .CVE-2026-59997
 %patch1035 -p1 -b .CVE-2026-60000
 %patch1036 -p1 -b .CVE-2026-60001
-%patch1037 -p1 -b .CVE-2026-73283
 %patch1038 -p1 -b .CVE-2026-106583
+%patch1039 -p1 -b .CVE-2026-73283-upstream
+%patch1040 -p1 -b .subsystem-quoting
+%patch1041 -p1 -b .CVE-2026-106552
+%patch1042 -p1 -b .CVE-2026-106585
+%patch1043 -p1 -b .CVE-2026-106582
+%patch1044 -p1 -b .CVE-2026-106553
+%patch1045 -p1 -b .gss-krb5-auth-leaks
+%patch1046 -p1 -b .gssapi-rekey-keep-name
+%patch1047 -p1 -b .subsystem-hash-arg
+%patch1048 -p1 -b .CVE-2025-32728
 
 autoreconf
 pushd pam_ssh_agent_auth-%{pam_ssh_agent_ver}
@@ -881,6 +913,21 @@ getent passwd sshd >/dev/null || \
 %endif
 
 %changelog
+* Tue Dec 22 2026 Jeff Uphoff <juphoff@ciq.com> - 8.0p1-34.2
+- Fix CVE-2025-32728
+- Fix CVE-2026-106552
+- Fix CVE-2026-106553
+- Fix CVE-2026-106555
+- Fix CVE-2026-106582
+- Fix CVE-2026-106585
+- Use upstream's fix for "restrict" not applying to tunnel forwarding,
+  instead of Red Hat's, which refused tunnel forwarding for every
+  user-certificate login
+- Keep Subsystem argument quoting, so internal-sftp gets the arguments
+  sshd_config specifies (upstream e19069c9f)
+- Keep the GSSAPI client name across rekeys without delegation
+- Keep Subsystem arguments that start with '#'
+
 * Thu Nov 19 2026 pmp <packager@ciq.com> - 8.0p1-34.1
 - Fix CVE-2026-106583
 

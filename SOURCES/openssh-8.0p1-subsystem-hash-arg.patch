@@ -1,0 +1,70 @@
+Keep a Subsystem argument that starts with '#'.
+
+CIQ change; OpenSSH 8.7p1 and later need only the misc.c part (CIQ
+carries that on 8.7p1, where argv_split() with comment termination
+dropped such an argument at run time).
+
+On 8.0p1 the argument is lost earlier: load_server_config() cuts every
+sshd_config line at its first '#', even inside a double-quoted string,
+so "Subsystem sftp internal-sftp -d "#archive"" was read as
+"internal-sftp -d "" and the sftp session failed.  (Upstream stopped
+doing this when sshd_config parsing moved to argv_split() in 8.7,
+a10f929d1, which only takes an unquoted '#' at the start of a word for
+a comment.)
+
+- servconf.c: a '#' inside a double-quoted string is not a comment.  An
+  unquoted '#' still starts a comment anywhere on the line, as before.
+- misc.c: argv_assemble() double-quotes an argument that starts with
+  '#', so the stored Subsystem command line (Patch1040) keeps it as a
+  word for an external subsystem's shell and in "sshd -T" output.  The
+  other argv_assemble() callers (AuthorizedKeysCommand,
+  AuthorizedPrincipalsCommand) use the string only for log messages.
+
+--- a/misc.c
++++ b/misc.c
+@@ -1791,6 +1791,13 @@
+ 
+ 	for (i = 0; i < argc; i++) {
+ 		ws = 0;
++		/*
++		 * Quote an argument that starts with '#', so that it is not
++		 * taken for a comment when the string is parsed again (by a
++		 * shell, or as sshd_config).
++		 */
++		if (argv[i][0] == '#')
++			ws = 1;
+ 		sshbuf_reset(arg);
+ 		for (j = 0; argv[i][j] != '\0'; j++) {
+ 			r = 0;
+--- a/servconf.c
++++ b/servconf.c
+@@ -2411,7 +2411,7 @@
+ 	char *line = NULL, *cp;
+ 	size_t linesize = 0;
+ 	FILE *f;
+-	int r, lineno = 0;
++	int r, lineno = 0, quoted;
+ 
+ 	debug2("%s: filename %s", __func__, filename);
+ 	if ((f = fopen(filename, "r")) == NULL) {
+@@ -2424,10 +2424,17 @@
+ 		/*
+ 		 * Trim out comments and strip whitespace
+ 		 * NB - preserve newlines, they are needed to reproduce
+-		 * line numbers later for error messages
++		 * line numbers later for error messages.
++		 * A '#' inside a double-quoted string is not a comment.
+ 		 */
+-		if ((cp = strchr(line, '#')) != NULL)
+-			memcpy(cp, "\n", 2);
++		for (quoted = 0, cp = line; *cp != '\0'; cp++) {
++			if (*cp == '"')
++				quoted = !quoted;
++			else if (*cp == '#' && !quoted) {
++				memcpy(cp, "\n", 2);
++				break;
++			}
++		}
+ 		cp = line + strspn(line, " \t\r");
+ 		if ((r = sshbuf_put(conf, cp, strlen(cp))) != 0)
+ 			fatal("%s: buffer error: %s", __func__, ssh_err(r));

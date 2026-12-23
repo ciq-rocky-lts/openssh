@@ -1,0 +1,58 @@
+Keep the GSSAPI client name across a rekey without delegated credentials.
+
+CIQ fix to Red Hat's downstream code: the gsskex patch
+(GSSAPIStoreCredentialsOnRekey) and Red Hat's downstream modifications in
+its CVE-2026-106553 backport.  Not an upstream OpenSSH change; CIQ carries
+the same fix on 8.7p1.
+
+The CVE-2026-106553 backport (Patch1044, Red Hat's RHEL 8.10 patch)
+releases the whole client identity at the start of every full
+ssh_gssapi_getclient() pass.  On an authenticated session with
+GSSAPIStoreCredentialsOnRekey, a rekey that brings no delegated
+credentials takes that path: client->name is released but client->used
+stays set, and the name is only recreated from delegated credentials.  A
+later rekey that does delegate then finds no name to compare against;
+with Red Hat's leak fixes (Patch1045) it logs "No previous client name
+to compare against" and the renewed credentials are not stored (on
+8.7p1 without that check, the comparison fails and sshd drops the
+connection).  Before Patch1044 the name was kept and the renewal
+succeeded.
+
+Keep client->name in that case only (authenticated session, no
+replacement credentials).  Pre-authentication state is still discarded
+by ssh_gssapi_cleanup_global_client() (upstream 670510d1), and
+credential storage is still gated on userok (upstream 6f9cd19a).
+
+--- a/gss-serv.c
++++ b/gss-serv.c
+@@ -321,6 +321,7 @@
+ 	int i = 0;
+ 	int equal = 0;
+ 	gss_name_t new_name = GSS_C_NO_NAME;
++	gss_name_t kept_name = GSS_C_NO_NAME;
+ 	gss_buffer_desc ename = GSS_C_EMPTY_BUFFER;
+ 
+ 	if (options.gss_store_rekey && client->used && ctx->client_creds) {
+@@ -370,10 +371,22 @@
+ 	}
+ 
+ 	/*
++	 * A rekey of an authenticated session that brings no delegated
++	 * credentials leaves the stored ones in place, so keep the name
++	 * that a later GSSAPIStoreCredentialsOnRekey renewal is compared
++	 * against.  Pre-authentication state is reset separately.
++	 */
++	if (client->used && ctx->client_creds == GSS_C_NO_CREDENTIAL) {
++		kept_name = client->name;
++		client->name = GSS_C_NO_NAME;
++	}
++
++	/*
+ 	 * This function runs for every GSSAPI rekey.
+ 	 * Release the client identity to prevent memory leaks.
+ 	 */
+ 	ssh_gssapi_release_client_identity(client);
++	client->name = kept_name;
+ 
+ 	client->userok = 0;
+ 	client->mech = NULL;
